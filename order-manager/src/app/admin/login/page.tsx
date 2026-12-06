@@ -3,8 +3,8 @@ import LoginForm from "./login-form";
 
 export default function LoginPage() {
   return (
-    <main className="min-h-screen gradient-bg flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
+    <main className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-10">
+      <div className="w-full max-w-md">
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>
