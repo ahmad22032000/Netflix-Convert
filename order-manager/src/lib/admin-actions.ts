@@ -126,17 +126,16 @@ export async function updateOrder(orderId: string, form: FormData): Promise<Acti
   return { ok: true };
 }
 
-export async function archiveOrder(orderId: string): Promise<ActionResult> {
+export async function deleteOrder(orderId: string): Promise<ActionResult> {
   const adminUser = await requireAdmin();
   const admin = createAdminClient();
-  const { error } = await admin
-    .from("orders")
-    .update({ status: "archived", deleted_at: new Date().toISOString() })
-    .eq("id", orderId);
+  const { data } = await admin.from("orders").select("order_number").eq("id", orderId).maybeSingle();
 
-  if (error) return fail("Gagal mengarsipkan.");
+  const { error } = await admin.from("orders").delete().eq("id", orderId);
 
-  await log(adminUser.id, orderId, "order.archived", {});
+  if (error) return fail("Gagal menghapus order.");
+
+  await log(adminUser.id, null, "order.deleted", { order_number: data?.order_number ?? null });
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
   return { ok: true };

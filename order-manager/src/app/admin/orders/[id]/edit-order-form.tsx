@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { updateOrder, archiveOrder, adjustQuota } from "@/lib/admin-actions";
+import { updateOrder, deleteOrder, adjustQuota } from "@/lib/admin-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ import { notify } from "@/components/ui/toast";
 export function EditOrderForm({ order }: { order: Order }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -33,25 +34,30 @@ export function EditOrderForm({ order }: { order: Order }) {
     router.refresh();
   }
 
-  async function onArchive() {
-    if (
-      !confirm(`Arsipkan order ${order.order_number}? Order tidak akan bisa dipakai pelanggan lagi.`)
-    )
-      return;
-    const result = await archiveOrder(order.id);
-    if (!result.ok) {
-      setError("Gagal mengarsipkan.");
-      notify("Gagal mengarsipkan", { variant: "error" });
+  async function onDelete() {
+    const typed = prompt(
+      `Order ${order.order_number} akan dihapus PERMANEN (cookie ikut terhapus).\nKetik nomor order untuk konfirmasi:`
+    );
+    if (typed === null) return;
+    if (typed.trim().toUpperCase() !== order.order_number.toUpperCase()) {
+      notify("Dibatalkan", { description: "Nomor order tidak cocok.", variant: "error" });
       return;
     }
-    notify("Order diarsipkan", { description: order.order_number });
+    setDeleting(true);
+    const result = await deleteOrder(order.id);
+    setDeleting(false);
+    if (!result.ok) {
+      notify("Gagal menghapus", { description: result.error, variant: "error" });
+      return;
+    }
+    notify("Order dihapus", { description: order.order_number });
     router.push("/admin/orders");
+    router.refresh();
   }
 
   async function onAdjust(delta: number) {
     const result = await adjustQuota(order.id, delta, "Penyesuaian manual dari panel admin");
     if (!result.ok) {
-      setError("Kuota tidak bisa diubah (cek pemakaian).");
       notify("Kuota gagal diubah", { description: "Cek pemakaian kuota.", variant: "error" });
       return;
     }
@@ -147,12 +153,12 @@ export function EditOrderForm({ order }: { order: Order }) {
       </div>
 
       <div className="card space-y-3 border-destructive/30 p-4 sm:p-5">
-        <h2 className="text-sm font-semibold text-destructive">Arsipkan</h2>
+        <h2 className="text-sm font-semibold text-destructive">Hapus Order</h2>
         <p className="text-sm text-muted-foreground">
-          Order diarsipkan (soft delete). Riwayat tetap tersimpan.
+          Order dihapus permanen, termasuk cookie dan riwayatnya. Tidak bisa dikembalikan.
         </p>
-        <Button type="button" variant="destructive" size="sm" onClick={onArchive}>
-          Arsipkan Order
+        <Button type="button" variant="destructive" size="sm" disabled={deleting} onClick={onDelete}>
+          {deleting ? "Menghapus..." : "Hapus Order"}
         </Button>
       </div>
     </div>
