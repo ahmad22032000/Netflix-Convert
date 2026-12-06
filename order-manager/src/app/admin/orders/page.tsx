@@ -12,21 +12,20 @@ export default async function OrdersPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Manajemen Order</h1>
-          <p className="text-sm text-muted-foreground">Daftar semua order yang aktif di sistem.</p>
+          <p className="text-sm text-muted-foreground">Daftar semua order di sistem.</p>
         </div>
-        <Link
-          href="/admin/orders/new"
-          className="inline-flex items-center rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground shadow-sm hover:bg-primary/90"
-        >
+        <Link href="/admin/orders/new" className="btn-primary h-10">
           Buat Order
         </Link>
       </div>
 
-      <div className="rounded-lg border">
+      <div className="card">
         {orders.length ? (
           <OrderTable orders={orders} showActions />
         ) : (
-          <p className="p-8 text-center text-sm text-muted-foreground">Belum ada order.</p>
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            Belum ada order. Klik "Buat Order" untuk memulai.
+          </div>
         )}
       </div>
     </div>

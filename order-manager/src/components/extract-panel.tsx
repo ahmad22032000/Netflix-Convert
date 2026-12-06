@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { DEVICE_LABELS, type Device } from "@/types";
+import { notify } from "@/components/ui/toast";
 
 const DEVICE_ICONS: Record<Device, React.ReactNode> = {
   tv: (
@@ -22,6 +23,8 @@ const DEVICE_ICONS: Record<Device, React.ReactNode> = {
   )
 };
 
+const LINK_TTL_MS = 15 * 60 * 1000; // 15 menit
+
 export function ExtractPanel({
   devices,
   remaining,
@@ -34,9 +37,26 @@ export function ExtractPanel({
   const router = useRouter();
   const keys = useRef<Partial<Record<Device, string>>>({});
   const [pending, setPending] = useState<Device | null>(null);
-  const [link, setLink] = useState<{ device: Device; url: string } | null>(null);
+  const [link, setLink] = useState<{ device: Device; url: string; expiresAt: number } | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(0);
+
+  // Countdown timer
+  useEffect(() => {
+    if (!link) return;
+    const update = () => {
+      const left = Math.max(0, link.expiresAt - Date.now());
+      setTimeLeft(left);
+      if (left === 0) {
+        setLink(null);
+        notify("Link kedaluwarsa", { description: "Link login sudah tidak valid.", variant: "info" });
+      }
+    };
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [link]);
 
   async function extract(device: Device) {
     if (pending) return;
@@ -45,7 +65,6 @@ export function ExtractPanel({
     setLink(null);
     setCopied(false);
 
-    // Key sama dipakai saat retry agar kuota tidak terpotong dua kali.
     const key = keys.current[device] ?? crypto.randomUUID();
     keys.current[device] = key;
 
@@ -59,14 +78,23 @@ export function ExtractPanel({
 
       if (!res.ok) {
         setError(json.error ?? "Gagal membuat link.");
+        notify("Gagal membuat link", { description: json.error, variant: "error" });
         return;
       }
 
       delete keys.current[device];
-      setLink({ device, url: json.link });
+      setLink({
+        device,
+        url: json.link,
+        expiresAt: Date.now() + LINK_TTL_MS
+      });
+      notify("Link berhasil dibuat", {
+        description: `Link ${DEVICE_LABELS[device]} berlaku 15 menit.`
+      });
       router.refresh();
     } catch {
       setError("Koneksi gagal. Coba lagi.");
+      notify("Koneksi gagal", { variant: "error" });
     } finally {
       setPending(null);
     }
@@ -78,14 +106,15 @@ export function ExtractPanel({
       await navigator.clipboard.writeText(link.url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+      notify("Link disalin", { description: "Siap ditempel ke browser." });
     } catch {
       setError("Gagal menyalin. Salin link secara manual.");
+      notify("Gagal menyalin", { variant: "error" });
     }
   }
 
   const canExtract = remaining > 0 && !disabled;
 
-  // Link yang sudah didapat tetap ditampilkan walau kuota langsung habis setelahnya.
   if (!canExtract && !link) {
     return (
       <div className="card p-6 text-center">
@@ -139,19 +168,24 @@ export function ExtractPanel({
       )}
 
       {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
-        >
+        <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
           {error}
         </div>
       )}
 
       {link && (
         <div className="space-y-3 rounded-xl border bg-muted/30 p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="badge border bg-background">{DEVICE_LABELS[link.device]}</span>
-            <span>Buka sekali, jangan dibagikan.</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="badge border bg-background">{DEVICE_LABELS[link.device]}</span>
+              <span>Buka sekali, jangan dibagikan.</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="badge border bg-primary text-primary-foreground">
+                {Math.floor(timeLeft / 60000)}:{String(timeLeft % 60000 / 1000).padStart(2, "0")}
+              </span>
+              <span className="text-xs text-muted-foreground">menit</span>
+            </div>
           </div>
           <p className="break-all rounded-lg border bg-background p-3 font-mono text-xs leading-relaxed">
             {link.url}

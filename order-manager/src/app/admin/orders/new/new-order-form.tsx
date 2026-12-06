@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DEVICES, DEVICE_LABELS } from "@/types";
+import { notify } from "@/components/ui/toast";
 
 export function NewOrderForm() {
   const router = useRouter();
@@ -25,16 +26,18 @@ export function NewOrderForm() {
     setPending(false);
     if (!result.ok) {
       setError(result.error);
+      notify("Gagal membuat order", { description: result.error, variant: "error" });
       return;
     }
+    notify("Order berhasil dibuat", { description: "Cookie (jika diisi) tersimpan terenkripsi." });
     router.push("/admin/orders");
     router.refresh();
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form onSubmit={onSubmit} className="card space-y-5 p-4 sm:p-5">
       {error && (
-        <p role="alert" className="rounded-md border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
+        <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -50,24 +53,14 @@ export function NewOrderForm() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="status">Status</Label>
-          <select
-            id="status"
-            name="status"
-            defaultValue="active"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
+          <select id="status" name="status" defaultValue="active" className="input-field">
             <option value="active">Aktif</option>
             <option value="inactive">Nonaktif</option>
           </select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="serviceStatus">Status Layanan</Label>
-          <select
-            id="serviceStatus"
-            name="serviceStatus"
-            defaultValue="available"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-          >
+          <select id="serviceStatus" name="serviceStatus" defaultValue="available" className="input-field">
             <option value="available">Tersedia</option>
             <option value="maintenance">Perawatan</option>
             <option value="unavailable">Tidak Tersedia</option>
@@ -76,11 +69,11 @@ export function NewOrderForm() {
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Perangkat Diizinkan</legend>
+        <legend className="label-text">Perangkat Diizinkan</legend>
         <div className="flex flex-wrap gap-4">
           {DEVICES.map((d) => (
-            <label key={d} htmlFor={`device-${d}`} className="flex items-center gap-2 text-sm">
-              <Checkbox id={`device-${d}`} name="allowedDevices" value={d} defaultChecked={d === "tv"} />
+            <label key={d} className="flex items-center gap-2 text-sm">
+              <Checkbox name="allowedDevices" value={d} defaultChecked={d === "tv"} />
               {DEVICE_LABELS[d]}
             </label>
           ))}
@@ -93,15 +86,21 @@ export function NewOrderForm() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="cookie">Cookie Netflix (1 per order)</Label>
-        <Textarea id="cookie" name="cookie" rows={3} placeholder="NetflixId=...; SecureNetflixId=..." />
+        <Label htmlFor="cookie">Cookie Netflix (opsional)</Label>
+        <Textarea
+          id="cookie"
+          name="cookie"
+          rows={3}
+          placeholder="NetflixId=...; SecureNetflixId=..."
+          className="font-mono text-xs"
+        />
         <p className="text-xs text-muted-foreground">
-          Format didukung: JSON (Cookie-Editor), header string, Netscape. Disimpan terenkripsi
-          (AES-256-GCM). Tidak pernah ditampilkan kembali, tidak di-log. Menimpa cookie lama.
+          Format: JSON (Cookie-Editor), header string, Netscape. Disimpan terenkripsi AES-256-GCM.
+          Tidak pernah ditampilkan kembali atau di-log.
         </p>
       </div>
 
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="btn-primary h-10">
         {pending ? "Menyimpan..." : "Simpan Order"}
       </Button>
     </form>

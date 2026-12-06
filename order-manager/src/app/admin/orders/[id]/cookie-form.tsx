@@ -6,6 +6,7 @@ import { saveCookie, deleteCookie } from "@/lib/cookie-actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { notify } from "@/components/ui/toast";
 
 export function CookieForm({
   orderId,
@@ -19,13 +20,11 @@ export function CookieForm({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   async function onSave(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setPending(true);
     setError("");
-    setMessage("");
 
     const form = new FormData(e.currentTarget);
     const result = await saveCookie(orderId, form);
@@ -33,10 +32,13 @@ export function CookieForm({
     setPending(false);
     if (!result.ok) {
       setError(result.error);
+      notify("Cookie gagal disimpan", { description: result.error, variant: "error" });
       return;
     }
     (e.target as HTMLFormElement).reset();
-    setMessage("Cookie tersimpan (terenkripsi).");
+    notify("Cookie tersimpan", {
+      description: "Cookie Netflix dienkripsi dan siap dipakai."
+    });
     router.refresh();
   }
 
@@ -47,38 +49,52 @@ export function CookieForm({
     setPending(false);
     if (!result.ok) {
       setError(result.error);
+      notify("Cookie gagal dihapus", { description: result.error, variant: "error" });
       return;
     }
-    setMessage("Cookie dihapus.");
+    notify("Cookie dihapus", { description: "Order ini tidak bisa generate link sampai cookie diisi lagi." });
     router.refresh();
   }
 
   return (
-    <div className="rounded-lg border p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium">Cookie Netflix</h2>
-        <span className="text-xs text-muted-foreground">
+    <div className="card space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Cookie Netflix</h2>
+        <span className={`badge border text-xs ${hasCookie ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-muted text-muted-foreground"}`}>
           {hasCookie ? "Terisi" : "Kosong"}
-          {updatedAt ? ` · diperbarui ${new Date(updatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}` : ""}
+          {updatedAt
+            ? ` · ${new Date(updatedAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}`
+            : ""}
         </span>
       </div>
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {message && <p className="text-sm text-emerald-600">{message}</p>}
-
-      <form onSubmit={onSave} className="space-y-2">
-        <Label htmlFor="cookie">Cookie baru {hasCookie ? "(menimpa yang lama)" : ""}</Label>
-        <Textarea id="cookie" name="cookie" rows={4} placeholder={'JSON, header string, atau Netscape. Contoh header: NetflixId=...; SecureNetflixId=...'} />
-        <p className="text-xs text-muted-foreground">
-          Format didukung: JSON (Cookie-Editor), header string, Netscape. Disimpan terenkripsi
-          (AES-256-GCM). Tidak pernah ditampilkan kembali, tidak di-log.
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
         </p>
-        <div className="flex gap-2">
-          <Button type="submit" size="sm" disabled={pending}>
+      )}
+
+      <form onSubmit={onSave} className="space-y-3">
+        <div className="space-y-2">
+          <Label htmlFor="cookie">Cookie baru {hasCookie ? "(menimpa yang lama)" : ""}</Label>
+          <Textarea
+            id="cookie"
+            name="cookie"
+            rows={4}
+            placeholder="JSON, header string, atau Netscape. Contoh: NetflixId=...; SecureNetflixId=..."
+            className="font-mono text-xs"
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Format: JSON (Cookie-Editor), header string, Netscape. Disimpan terenkripsi AES-256-GCM,
+          tidak pernah ditampilkan kembali atau di-log.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending} className="btn-primary h-9 px-3 text-xs">
             {pending ? "Menyimpan..." : hasCookie ? "Ganti Cookie" : "Simpan Cookie"}
           </Button>
           {hasCookie && (
-            <Button type="button" size="sm" variant="destructive" disabled={pending} onClick={onDelete}>
+            <Button type="button" variant="destructive" disabled={pending} onClick={onDelete} className="h-9 px-3 text-xs">
               Hapus Cookie
             </Button>
           )}

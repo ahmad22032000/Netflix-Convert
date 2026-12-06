@@ -21,22 +21,11 @@ export default function AdminLayout({
             <span className="text-lg font-bold tracking-tight">Order Manager</span>
           </div>
           <nav className="flex flex-wrap items-center gap-1">
-            <Link href="/admin" className="btn-ghost h-9 px-3 text-sm">
-              Dasbor
-            </Link>
-            <Link href="/admin/orders" className="btn-ghost h-9 px-3 text-sm">
-              Order
-            </Link>
-            <Link href="/admin/orders/new" className="btn-ghost h-9 px-3 text-sm">
-              Buat Order
-            </Link>
-            <Link href="/admin/activity" className="btn-ghost h-9 px-3 text-sm">
-              Aktivitas
-            </Link>
+            <Link href="/admin/orders" className="btn-ghost h-9 px-3 text-sm">Order</Link>
+            <Link href="/admin/orders/new" className="btn-ghost h-9 px-3 text-sm">Buat Order</Link>
+            <Link href="/admin/activity" className="btn-ghost h-9 px-3 text-sm">Aktivitas</Link>
             <form action="/api/auth/signout" method="post">
-              <button type="submit" className="btn-ghost h-9 px-3 text-sm text-muted-foreground">
-                Keluar
-              </button>
+              <button type="submit" className="btn-ghost h-9 px-3 text-sm text-muted-foreground">Keluar</button>
             </form>
           </nav>
         </div>
