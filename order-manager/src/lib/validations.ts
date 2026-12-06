@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Nomor order: trim, huruf besar, format NF + minimal 3 digit. */
+/** Nomor order: trim, huruf besar. Format lama NF001 atau format bebas NF-2C65-12C3. */
 export const orderNumberSchema = z
   .string()
   .trim()
@@ -8,7 +8,10 @@ export const orderNumberSchema = z
   .pipe(
     z
       .string()
-      .regex(/^NF[0-9]{3,}$/, "Format nomor order: NF001")
+      .regex(
+        /^NF(?:[0-9]{3,}|-[0-9A-Z]+(?:-[0-9A-Z]+)*)$/,
+        "Format nomor order: NF001 atau NF-2C65-12C3"
+      )
   );
 
 export const redeemSchema = z.object({

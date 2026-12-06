@@ -5,7 +5,11 @@ const statusSchema = z.enum(["active", "inactive", "expired", "archived"]);
 const serviceStatusSchema = z.enum(["available", "maintenance", "unavailable"]);
 
 export const createOrderSchema = z.object({
-  orderNumber: z.string().trim().toUpperCase().regex(/^NF[0-9]{3,}$/, "Format: NF001"),
+  orderNumber: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^NF(?:[0-9]{3,}|-[0-9A-Z]+(?:-[0-9A-Z]+)*)$/, "Format: NF001 atau NF-2C65-12C3"),
   status: statusSchema.default("active"),
   allowedDevices: z.array(deviceSchema).min(1, "Pilih minimal satu perangkat"),
   quotaTotal: z.coerce.number().int().min(1).max(10000).default(1),
