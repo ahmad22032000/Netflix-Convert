@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Nomor order: trim, huruf besar. Format lama NF001 atau format bebas NF-2C65-12C3. */
+/** Nomor order: trim, huruf besar. Format: NF001 atau NF-2C65-12C3 (persis 2 segment @ 4 hex). */
 export const orderNumberSchema = z
   .string()
   .trim()
@@ -9,7 +9,7 @@ export const orderNumberSchema = z
     z
       .string()
       .regex(
-        /^NF(?:[0-9]{3,}|-[0-9A-Z]+(?:-[0-9A-Z]+)*)$/,
+        /^NF(?:[0-9]{3,}|-[0-9A-F]{4}-[0-9A-F]{4})$/,
         "Format nomor order: NF001 atau NF-2C65-12C3"
       )
   );
