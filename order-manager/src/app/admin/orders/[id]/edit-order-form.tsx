@@ -35,14 +35,7 @@ export function EditOrderForm({ order }: { order: Order }) {
   }
 
   async function onDelete() {
-    const typed = prompt(
-      `Order ${order.order_number} akan dihapus PERMANEN (cookie ikut terhapus).\nKetik nomor order untuk konfirmasi:`
-    );
-    if (typed === null) return;
-    if (typed.trim().toUpperCase() !== order.order_number.toUpperCase()) {
-      notify("Dibatalkan", { description: "Nomor order tidak cocok.", variant: "error" });
-      return;
-    }
+    if (!confirm(`Hapus order ${order.order_number} permanen? Cookie & riwayat ikut terhapus.`)) return;
     setDeleting(true);
     const result = await deleteOrder(order.id);
     setDeleting(false);
